@@ -1,0 +1,20 @@
+# Test-only image for moghtech/komodo#1770.
+FROM rust:1.100.1-bookworm AS builder
+WORKDIR /builder
+RUN cargo install cargo-edit --locked
+COPY Cargo.toml Cargo.lock ./
+COPY lib ./lib
+COPY client/core/rs ./client/core/rs
+COPY client/periphery ./client/periphery
+COPY bin/core ./bin/core
+COPY bin/periphery ./bin/periphery
+COPY bin/cli ./bin/cli
+COPY xtask ./xtask
+RUN cargo set-version -p komodo_core 2.3.4
+RUN cargo test -p komodo_core stack_update_registry_account
+RUN cargo build --release -p komodo_core && strip target/release/core
+
+FROM ghcr.io/moghtech/komodo-core:2.3.4
+COPY --from=builder /builder/target/release/core /usr/local/bin/core
+LABEL org.opencontainers.image.source="https://github.com/Dronec/komodo"
+LABEL org.opencontainers.image.description="Komodo Core 2.3.4 - experimental fix for issue 1770"
